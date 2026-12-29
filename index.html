@@ -480,7 +480,7 @@ input::placeholder{opacity:1;color:#7d968b}
 <p>আনলিমিটেড সার্চের প্যাকেজ নিন:</p>
 <div class="pkg sel" data-pkg="10d"><b>১০ দিন</b><span>১০০ টাকা</span></div>
 <div class="pkg" data-pkg="30d"><b>৩০ দিন</b><span>২০০ টাকা</span></div>
-<p class="bkash">বিকাশ (Personal)<br/><b>01303513248</b><button class="linkbtn" id="bkashCopy">নম্বর কপি</button></p>
+<p class="bkash">বিকাশ (Personal)<br/><b>01859877524</b><button class="linkbtn" id="bkashCopy">নম্বর কপি</button></p>
 <button class="btn search" id="pkgLoginBtn" style="width:100%;display:none;margin-bottom:8px">প্যাকেজ কিনতে লগইন / রেজিস্টার করুন</button>
 <p class="steps">১) প্যাকেজ বেছে এই নম্বরে Send Money করুন<br/>২) Transaction ID আর যে নম্বর থেকে পাঠিয়েছেন সেটা নিচে বসিয়ে জমা দিন<br/>৩) যাচাই শেষে প্যাকেজ চালু হবে — পেজ রিফ্রেশ করে দেখুন</p>
 <label style="display:block;font-size:13px;margin:10px 0 4px;color:#0b5563">যে নম্বর থেকে টাকা পাঠিয়েছেন</label>
@@ -719,8 +719,9 @@ function askUnlock(no,name,direct){
     [['bkash','বিকাশ'],['nagad','নগদ']].forEach(([m,n])=>{
       const row=mk('div','un-num '+m), ic=mk('i','un-ic',n.charAt(0)), img=mk('img'), t=mk('span'), c=mk('button','','📋 কপি');
       img.alt=n+' লোগো'; img.onerror=()=>img.remove(); img.src=VSLOGO[m]; ic.appendChild(img);
-      t.appendChild(mk('small','',n)); t.appendChild(mk('b','','01873-511967')); c.type='button';
-      c.onclick=()=>{ const v='01873511967', ok=()=>toast('📋 '+n+' নম্বর কপি হয়েছে');
+      const nums={bkash:'01859877524',nagad:'01950178309'};
+      t.appendChild(mk('small','',n)); t.appendChild(mk('b','',nums[m].replace(/(\d{5})(\d{6})/,'$1-$2'))); c.type='button';
+      c.onclick=()=>{ const v=nums[m], ok=()=>toast('📋 '+n+' নম্বর কপি হয়েছে');
         const fb=()=>{ const a=document.createElement('textarea'); a.value=v; a.style.cssText='position:fixed;opacity:0'; document.body.appendChild(a); a.select(); if(document.execCommand('copy')) ok(); else toast('❌ কপি করা যায়নি'); a.remove(); };
         if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(ok,fb); else fb(); };
       row.append(ic,t,c); box.appendChild(row);
@@ -1118,7 +1119,7 @@ document.getElementById('loginOpenBtn').onclick=()=>openAuth(false);
 document.getElementById('loginClose').onclick=()=>{ window.__afterLoginShowPkg=false; document.getElementById('loginOverlay').style.display='none'; };
 document.getElementById('pkgLoginBtn').onclick=()=>{ window.__afterLoginShowPkg=true; document.getElementById('pkgModal').style.display='none'; openAuth(false); };
 document.getElementById('pkgClose').onclick=()=>{ document.getElementById('pkgModal').style.display='none'; };
-document.getElementById('bkashCopy').onclick=()=>{ navigator.clipboard.writeText('01303513248'); const b=document.getElementById('bkashCopy'); b.textContent='কপি হয়েছে'; setTimeout(()=>b.textContent='নম্বর কপি',1500); };
+document.getElementById('bkashCopy').onclick=()=>{ navigator.clipboard.writeText('01859877524'); const b=document.getElementById('bkashCopy'); b.textContent='কপি হয়েছে'; setTimeout(()=>b.textContent='নম্বর কপি',1500); };
 document.getElementById('logoutBtn').onclick=()=>{ if(window.__fbLogout) window.__fbLogout(); };
 let loginMode='login';
 document.getElementById('modeToggle').onclick=()=>{ loginMode=loginMode==='login'?'register':'login'; document.getElementById('loginBtn').textContent=loginMode==='login'?'লগইন':'রেজিস্টার'; document.getElementById('modeToggle').textContent=loginMode==='login'?'অ্যাকাউন্ট নেই? রেজিস্টার করুন':'আগেই অ্যাকাউন্ট আছে? লগইন করুন'; document.getElementById('loginErr').textContent=''; };
@@ -1809,7 +1810,7 @@ header h1 em{color:#ffd76a!important}
   $('vssX').addEventListener('click',function(){ sheet.classList.remove('on'); });
   sheet.addEventListener('click',function(e){ if(e.target===sheet) sheet.classList.remove('on'); });
 
-  var NO='+8801873511967', WA='8801873511967';
+  var NO='+8801950178309', WA='8801950178309';
   function waLink(t,n){ return 'https://wa.me/'+(n||WA)+(t?'?text='+encodeURIComponent(t):''); }
   function viewWallet(b,tab){
     $('vssTitle').textContent='⭐ Upgrade';
@@ -1820,8 +1821,8 @@ header h1 em{color:#ffd76a!important}
     show(tab||'add');
   }
   function paneAdd(p){
-    var sel='bkash', amt=50, N={bkash:'বিকাশ',nagad:'নগদ'}, LOC='0'+NO.slice(4);
-    function card(m){ return '<div class="w-num '+m+'" data-m="'+m+'"><button type="button" class="w-pick"><i class="w-ic">'+N[m].charAt(0)+'<img src="'+VSLOGO[m]+'" alt="'+N[m]+' লোগো" onerror="this.remove()"></i><b>'+N[m]+'</b><span>'+LOC.slice(0,5)+'-'+LOC.slice(5)+'</span></button><button type="button" class="w-cp">📋 কপি</button></div>'; }
+    var sel='bkash', amt=50, N={bkash:'বিকাশ',nagad:'নগদ'}, LOC={bkash:'01859877524',nagad:'01950178309'};
+    function card(m){ var num=LOC[m]; return '<div class="w-num '+m+'" data-m="'+m+'"><button type="button" class="w-pick"><i class="w-ic">'+N[m].charAt(0)+'<img src="'+VSLOGO[m]+'" alt="'+N[m]+' লোগো" onerror="this.remove()"></i><b>'+N[m]+'</b><span>'+num.slice(0,5)+'-'+num.slice(5)+'</span></button><button type="button" class="w-cp">📋 কপি</button></div>'; }
     p.innerHTML='<div class="w-step">১. মাধ্যম বেছে নম্বর কপি করুন</div>'+card('bkash')+card('nagad')
       +'<div class="w-step">২. কত টাকা পাঠাবেন</div><div class="w-amt">'+[20,50,100,200,500].map(function(v){ return '<button type="button" data-v="'+v+'">৳'+bn(v)+'</button>'; }).join('')+'</div>'
       +'<input class="pay-in" id="pyA" type="number" min="1" inputmode="numeric" placeholder="অথবা অন্য পরিমাণ লিখুন">'
@@ -1831,7 +1832,7 @@ header h1 em{color:#ffd76a!important}
       +'<div class="vw-id sm"><span>🆔</span><code id="pyD"></code><button type="button" id="pyDC">কপি</button></div>'
       +'<div class="vw-msg" id="pyMsg" role="status"></div>'
       +'<button class="pay-send" type="button" id="pyS">📤 WhatsApp-এ রিকোয়েস্ট পাঠান</button>'
-      +'<div class="w-ct"><a class="wa" href="'+waLink('')+'" target="_blank" rel="noopener">💬 WhatsApp</a><a class="tg" href="https://t.me/forhadkhandakar" target="_blank" rel="noopener">✈️ Telegram</a><a class="cl" href="tel:+966551528982">📞 কল</a></div>';
+      +'<div class="w-ct"><a class="wa" href="'+waLink('')+'" target="_blank" rel="noopener">💬 WhatsApp</a><a class="tg" href="https://t.me/SHADOW_JOKER_CTH" target="_blank" rel="noopener">✈️ Telegram</a></div>';
     $('pyD').textContent=devId();
     function draw(){
       p.querySelectorAll('.w-num').forEach(function(x){ x.classList.toggle('on',x.dataset.m===sel); });
@@ -1840,7 +1841,7 @@ header h1 em{color:#ffd76a!important}
     }
     p.querySelectorAll('.w-num').forEach(function(c){
       c.querySelector('.w-pick').onclick=function(){ sel=c.dataset.m; draw(); };
-      c.querySelector('.w-cp').onclick=function(){ sel=c.dataset.m; draw(); copy(LOC,'📋 '+N[sel]+' নম্বর কপি হয়েছে'); };
+      c.querySelector('.w-cp').onclick=function(){ sel=c.dataset.m; draw(); copy(LOC[sel],'📋 '+N[sel]+' নম্বর কপি হয়েছে'); };
     });
     p.querySelectorAll('.w-amt button').forEach(function(x){ x.onclick=function(){ amt=+x.dataset.v; $('pyA').value=''; draw(); }; });
     $('pyA').oninput=function(){ amt=parseInt(this.value,10)||0; draw(); };
@@ -1873,7 +1874,7 @@ header h1 em{color:#ffd76a!important}
   }
   function viewAdmin(b){
     $('vssTitle').textContent='🛡️ Admin';
-    var L=[['💬','WhatsApp',NO,waLink('আসসালামু আলাইকুম, একটা সাহায্য দরকার।\nDevice ID: '+devId())],['✈️','Telegram','@forhadkhandakar','https://t.me/forhadkhandakar'],['📞','Call / WhatsApp','+966 55 152 8982','tel:+966551528982']];
+    var L=[['💬','WhatsApp',NO,waLink('আসসালামু আলাইকুম, একটা সাহায্য দরকার।\nDevice ID: '+devId())],['✈️','Telegram','@SHADOW_JOKER_CTH','https://t.me/SHADOW_JOKER_CTH']];
     b.innerHTML='<p class="vw-note" style="margin:0 0 6px">রিচার্জ বা যেকোনো সমস্যায় সরাসরি যোগাযোগ করুন।</p>';
     L.forEach(function(x){ var a=document.createElement('a'); a.className='ad-b'; a.href=x[3]; a.target='_blank'; a.rel='noopener';
       a.innerHTML='<i></i><span><b></b><small></small></span>'; a.querySelector('i').textContent=x[0]; a.querySelector('b').textContent=x[1]; a.querySelector('small').textContent=x[2]; b.appendChild(a); });
@@ -1901,7 +1902,7 @@ header h1 em{color:#ffd76a!important}
       ['👨‍👩‍👧','পরিবার দেখা','<ul><li>কার্ডের <b>পরিবার</b> বাটনে একই পিতা-মাতার সবাইকে দেখা যায়।</li><li>এখানেও ID ও জন্ম তারিখ ব্লার থাকে; প্রতিজনের পাশের <b>Unlock</b> চেপে আলাদাভাবে খুলতে পারবেন।</li></ul>'],
       ['🎫','Voter Slip','<ul><li>আনলক করা কার্ডে <b>🎫 Voter Slip</b> বাটন আসে।</li><li>ছবি, প্রার্থীর নাম, মার্কা ও ভোটকেন্দ্র বসিয়ে HD ছবি, A4 PDF বা ZIP নামাতে পারবেন।</li><li>All Cards ও ZIP-এ শুধু আনলক করা কার্ড থাকে।</li></ul>'],
       ['⚠️','গুরুত্বপূর্ণ কথা','<ul><li>ব্যালেন্স ও Device ID এই ব্রাউজারেই সেভ থাকে — ব্রাউজারের ডাটা মুছলে হারিয়ে যাবে।</li><li>রিচার্জ কোড শুধু আপনার Device ID-তে একবারই কাজ করে।</li><li>Device ID কাউকে দেখাতে সমস্যা নেই, তবে রিচার্জ কোড অন্য কাউকে দেবেন না।</li></ul>'],
-      ['📞','যোগাযোগ','<ul><li>💬 WhatsApp: <a href="https://wa.me/8801873511967" target="_blank" rel="noopener">+880 1873-511967</a></li><li>✈️ Telegram: <a href="https://t.me/forhadkhandakar" target="_blank" rel="noopener">@forhadkhandakar</a></li><li>📱 ফোন: <a href="tel:+966551528982">+966 55 152 8982</a></li></ul>']
+      ['📞','যোগাযোগ','<ul><li>💬 WhatsApp: <a href="https://wa.me/8801950178309" target="_blank" rel="noopener">+880 1950-178309</a></li><li>✈️ Telegram: <a href="https://t.me/SHADOW_JOKER_CTH" target="_blank" rel="noopener">@SHADOW_JOKER_CTH</a></li></ul>']
     ];
     b.innerHTML='<div class="hp-top"><b>ব্যবহার নির্দেশিকা</b><small>প্রতিটি অংশ চাপলে বিস্তারিত দেখা যাবে</small></div>';
     S.forEach(function(x,i){ var d=document.createElement('details'); d.className='hp'; if(i===0) d.open=true;
