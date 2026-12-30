@@ -601,6 +601,30 @@ function vsRefine(list,q){
     if(q.name){ if(nm===vsClean(q.name)) n+=4; else if(toks.length&&toks.every(t=>nm.includes(t))) n+=2; }
     if(eq(r[5],q.father)) n+=2; if(eq(r[6],q.mother)) n+=2; return n+(rec.partial?0:100)+(rec.pct||0)/100-(rec.ex||0)*0.02; }; // সব ঘর মিললে সবার আগে
   return out.map((rec,i)=>({rec,i,n:sc(rec)})).sort((a,b)=>b.n-a.n||a.i-b.i).map(x=>x.rec); }
+async function expandFamilySearch(results,q){
+  if(!results||!results.length) return results;
+  const base=results[0], r=base.r||[], a=base.a||{};
+  const father=famNorm(r[5]), mother=famNorm(r[6]);
+  const unionKey=a.union_key||q.unionKey||'';
+  const ward=wardNorm(a.ward||wardOf(base));
+  if(!father||!mother||!ward) return results;
+  try{
+    const res=await searcher.search({name:'',father:r[5],mother:r[6],partial:false,unionKey,upa:'',ward,area:q.area||'',gender:q.gender||'',dob:q.dob||'',year:q.year||'',vno:q.vno||''});
+    const seen=new Set();
+    const key=rec=>String((rec&&rec.r&&rec.r[4])||rec&&rec.id);
+    const others=((res&&res.results)||[]).filter(m=>{
+      if(!m||!m.r||!m.a) return false;
+      if(unionKey&&m.a.union_key!==unionKey) return false;
+      if(wardNorm(m.a.ward||wardOf(m))!==ward) return false;
+      if(famNorm(m.r[5])!==father||famNorm(m.r[6])!==mother) return false;
+      const k=key(m); if(seen.has(k)||k===key(base)) return false;
+      seen.add(k); return true;
+    }).sort((x,y)=>x.id-y.id).slice(0,4);
+    const family=[base,...others].map(m=>Object.assign({},m,{u:m.a?m.a.union_key:'',m:{father:100,mother:100},fq:2,partial:false}));
+    family.forEach((m,i)=>{ m.familyIndex=i+1; m.familyTotal=family.length; });
+    return family;
+  }catch(e){ return results; }
+}
 function acHints(){ try{ return JSON.parse(localStorage.getItem('vsAcHint')||'{}')||{}; }catch(e){ return {}; } }
 function learnAc(slug,meta){ try{ const h=acHints(); const pf=new Set(Object.keys(meta.areas||{}).map(c=>c.slice(0,2)));
   pf.forEach(k=>{ const l=h[k]||(h[k]=[]); if(!l.includes(slug)) l.push(slug); }); localStorage.setItem('vsAcHint',JSON.stringify(h)); }catch(e){} }
@@ -643,8 +667,17 @@ async function runSearch(p){ page=p; const seq=++searchSeq;
   if(res.error==='vno_short'){ $('status').textContent='ভোটার নম্বর দিয়ে খুঁজতে অন্তত প্রথম ৬টি সংখ্যা লিখুন'; lastResults=[]; renderPage(1); return; }
   lastResults=res.results; lastResults.forEach(rec=>{ rec.u=rec.a?rec.a.union_key:''; });
   lastResults=vsRefine(lastResults,q);
+  if((q.name||q.father||q.mother)&&lastResults.length){
+    lastResults=await expandFamilySearch(lastResults,q);
+    if(seq!==searchSeq) return;
+  }
   if(!lastResults.length){ $('status').textContent='কোনো ভোটার পাওয়া যায়নি — বানান বদলে বা কম তথ্য দিয়ে আবার চেষ্টা করুন (শুধু নাম, বা নাম + পিতার নাম)'; renderPage(1); return; }
-  $('status').textContent=res.capped? 'প্রায় '+bnNum(res.capped)+' জন মিলেছে — সবচেয়ে বেশি মিলেছে এমন '+bnNum(lastResults.length)+' জন দেখানো হচ্ছে। বাবা/মায়ের নাম বা ইউনিয়ন যোগ করলে আরও নিখুঁত ফলাফল পাবেন' : res.truncated? 'প্রথম '+bnNum(lastResults.length)+' জন দেখানো হচ্ছে — নাম বা আরও ফিল্টার দিয়ে নির্দিষ্ট করে খুঁজুন' : 'মোট '+bnNum(lastResults.length)+' জন ভোটার পাওয়া গেছে';
+  if(lastResults.length>1&&lastResults[0].familyTotal){
+    const ward=wardOf(lastResults[0]);
+    $('status').textContent='পরিবার মিলেছে — ওয়ার্ড '+(ward?bnNum(ward):'নির্বাচিত')+'-এ সর্বোচ্চ '+bnNum(lastResults.length)+' জন কার্ড দেখানো হচ্ছে; খুঁজে পাওয়া প্রথম ভোটারটি প্রথমে আছে';
+  }else{
+    $('status').textContent=res.capped? 'প্রায় '+bnNum(res.capped)+' জন মিলেছে — সবচেয়ে বেশি মিলেছে এমন '+bnNum(lastResults.length)+' জন দেখানো হচ্ছে। বাবা/মায়ের নাম বা ইউনিয়ন যোগ করলে আরও নিখুঁত ফলাফল পাবেন' : res.truncated? 'প্রথম '+bnNum(lastResults.length)+' জন দেখানো হচ্ছে — নাম বা আরও ফিল্টার দিয়ে নির্দিষ্ট করে খুঁজুন' : 'মোট '+bnNum(lastResults.length)+' জন ভোটার পাওয়া গেছে';
+  }
   const tf=(q.name?1:0)+(q.father?1:0)+(q.mother?1:0);
   if(q.partial && tf>=2){ const nf=lastResults.filter(x=>!x.partial).length, np=lastResults.length-nf;
     if(np) $('status').textContent= nf? bnNum(nf)+' জনের সব তথ্য মিলেছে — তারপর আরও '+bnNum(np)+' জন আংশিক মিলেছে (চিহ্নিত আছে)' : 'সব তথ্য একসাথে মিলেছে এমন কাউকে পাওয়া যায়নি — আংশিক মিল ('+bnNum(np)+' জন) দেখানো হচ্ছে'; }
@@ -679,10 +712,10 @@ function addrText(rec){ const r=rec.r,a=rec.a||{};
   return text.split(',').map(s=>s.trim()).filter(Boolean)
     .filter(s=>!/^ওয়ার্ড\s*(নং)?\s*[-–]?\s*[০-৯0-9]+$/.test(s))
     .filter(s=>{ if(seen.has(s)) return false; seen.add(s); return true; }).join(', '); }
-/* ===== Unlock core: প্রতি কার্ড ৳৫ — আনলক ছাড়া ID / জন্ম তারিখ / ঠিকানা আড়াল ===== */
+/* ===== Unlock core: আনলক বিনামূল্যে — আনলক ছাড়া ID / জন্ম তারিখ / ঠিকানা আড়াল ===== */
 const FAM_BASE=100000;
 function recAt(i){ i=Number(i); return i>=FAM_BASE ? ((window.__fam&&window.__fam.recs)||[])[i-FAM_BASE] : lastResults[i]; }
-const UNLOCK_PRICE=5, UNLOCK_KEY='vs_unlocked_v1';
+const UNLOCK_PRICE=0, UNLOCK_KEY='vs_unlocked_v1';
 const LK_ID='১২৩৪৫৬৭৮৯০১২৩', LK_DOB='০১/০১/১৯৯০', LK_AGE='(৩০ বছর)', LK_ADDR='গ্রাম-নমুনা, ডাকঘর-নমুনা, উপজেলা-নমুনা, জেলা-নমুনা';
 let _unl=null;
 function unlSet(){ if(_unl) return _unl; try{ const a=JSON.parse(localStorage.getItem(UNLOCK_KEY)||'[]'); _unl=new Set(Array.isArray(a)?a.map(String):[]); }catch(e){ _unl=new Set(); } return _unl; }
@@ -692,53 +725,13 @@ function isUnlocked(rec){ return !!(rec&&rec.r&&isUnlockedNo(rec.r[4])); }
 function bnMoney(n){ return '৳'+String(n).replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[d]); }
 function closeUnl(){ const o=document.getElementById('unlModal'); if(o) o.classList.remove('on'); }
 function askUnlock(no,name,direct){
-  let o=document.getElementById('unlModal');
-  if(!o){ o=document.createElement('div'); o.id='unlModal';
-    o.addEventListener('click',ev=>{ if(ev.target===o) closeUnl(); });
-    document.body.appendChild(o); }
   if(isUnlockedNo(no)){ afterUnlock(no); return; }
-  const W=window.VSWallet, bal=W?W.balance():0, enough=bal>=UNLOCK_PRICE;
-  if(direct&&enough){ doUnlock(no); return; }
-  o.innerHTML='';
-  const box=document.createElement('div'); box.className='unl-box';
-  const mk=(tag,cls,txt)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; };
-  box.appendChild(mk('div','unl-ic','🔒'));
-  box.appendChild(mk('div','unl-t','কার্ড আনলক করুন'));
-  box.appendChild(mk('div','unl-nm',name||''));
-  const d=mk('div','unl-d'); d.innerHTML='ভোটার নম্বর, জন্ম তারিখ ও ঠিকানা দেখতে এবং কপি/শেয়ার/ডাউনলোড/Voter Slip করতে মাত্র <b></b> দিয়ে আনলক করুন।';
-  d.querySelector('b').textContent=bnMoney(UNLOCK_PRICE); box.appendChild(d);
-  box.appendChild(mk('div','unl-bal'+(enough?'':' low'),enough?('আপনার ব্যালেন্স: '+bnMoney(bal)):('ব্যালেন্স কম — আছে '+bnMoney(bal)+', লাগবে '+bnMoney(UNLOCK_PRICE))));
-  if(enough){
-    const go=mk('button','unl-btn unl-go','🔓 আনলক করুন — '+bnMoney(UNLOCK_PRICE)); go.type='button';
-    go.onclick=()=>{ go.disabled=true; doUnlock(no); };
-    box.appendChild(go);
-  }else{
-    const how=mk('div','un-how');
-    how.innerHTML='<b>কী করবেন?</b><ol><li>নিচের নম্বর কপি করে Send Money করুন।</li><li><b>Upgrade</b> চেপে TrxID পাঠান।</li><li>এডমিনের দেওয়া কোড <b>রিচার্জ কোড</b> ট্যাবে বসান।</li><li>এরপর আবার <b>Unlock Card</b> চাপুন।</li></ol>';
-    box.appendChild(how);
-    [['bkash','বিকাশ'],['nagad','নগদ']].forEach(([m,n])=>{
-      const row=mk('div','un-num '+m), ic=mk('i','un-ic',n.charAt(0)), img=mk('img'), t=mk('span'), c=mk('button','','📋 কপি');
-      img.alt=n+' লোগো'; img.onerror=()=>img.remove(); img.src=VSLOGO[m]; ic.appendChild(img);
-      const nums={bkash:'01859877524',nagad:'01950178309'};
-      t.appendChild(mk('small','',n)); t.appendChild(mk('b','',nums[m].replace(/(\d{5})(\d{6})/,'$1-$2'))); c.type='button';
-      c.onclick=()=>{ const v=nums[m], ok=()=>toast('📋 '+n+' নম্বর কপি হয়েছে');
-        const fb=()=>{ const a=document.createElement('textarea'); a.value=v; a.style.cssText='position:fixed;opacity:0'; document.body.appendChild(a); a.select(); if(document.execCommand('copy')) ok(); else toast('❌ কপি করা যায়নি'); a.remove(); };
-        if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(ok,fb); else fb(); };
-      row.append(ic,t,c); box.appendChild(row);
-    });
-    const rc=mk('button','unl-btn unl-rc','⭐ Upgrade'); rc.type='button';
-    rc.onclick=()=>{ closeUnl(); if(W&&W.open) W.open(); };
-    box.appendChild(rc);
-  }
-  const no_=mk('button','unl-btn unl-no','বাতিল'); no_.type='button'; no_.onclick=closeUnl; box.appendChild(no_);
-  o.appendChild(box); o.classList.add('on');
+  doUnlock(no);
 }
 function doUnlock(no){
   if(isUnlockedNo(no)){ closeUnl(); afterUnlock(no); return; }
-  const W=window.VSWallet;
-  if(!W||!W.spend(UNLOCK_PRICE,'কার্ড আনলক — '+no)){ closeUnl(); toast('❌ ব্যালেন্স কম'); return; }
   unlSet().add(String(no)); unlSave(); closeUnl();
-  toast('🔓 কার্ড আনলক হয়েছে (−'+bnMoney(UNLOCK_PRICE)+')');
+  toast('🔓 কার্ড বিনামূল্যে আনলক হয়েছে');
   afterUnlock(no);
 }
 function afterUnlock(no){
@@ -795,7 +788,7 @@ function cardHTML(rec,gi){ const r=rec.r,a=rec.a||{}; const ul=isUnlocked(rec); 
   +'<button class="pb b-p" onclick="familyRec(this)" data-i="'+gi+'">👨‍👩‍👧 পরিবার</button>'
   +'<button class="pb b-b" onclick="downloadRec(this)" data-i="'+gi+'">⬇️ ডাউনলোড</button>'
   +(ul?'<button class="pb b-o" onclick="slipRec(this)" data-i="'+gi+'">🎫 Voter Slip</button>'
-       :'<button class="pb b-u" onclick="unlockRec(this)" data-i="'+gi+'">🔓 Unlock Card '+bnMoney(UNLOCK_PRICE)+'</button>')
+       :'<button class="pb b-u" onclick="unlockRec(this)" data-i="'+gi+'">🔓 Unlock Card</button>')
   +'</div>'
   +'</article>'; }
 function copyId(el){ const v=el.dataset.id||''; if(!v||!isUnlockedNo(v)){ toast('🔒 আনলক ছাড়া ID কপি করা যাবে না'); return; } const done=()=>toast('📋 ID কপি হয়েছে: '+v);
@@ -809,7 +802,7 @@ function openFamPop(title){ let o=document.getElementById('famPop');
     document.head.appendChild(st); document.body.appendChild(o); }
   o.querySelector('.fp-title').textContent=title; const b=o.querySelector('.fp-body'); b.innerHTML=''; o.classList.add('on'); return b; }
 function famLine(cls,txt){ const d=document.createElement('div'); d.className=cls; d.textContent=txt; return d; }
-function famNorm(x){ return String(x||'').replace(/\s+/g,' ').trim(); }
+function famNorm(x){ return String(x||'').normalize('NFC').replace(/[\u200b-\u200d\u2060\ufeff]/g,'').replace(/\s+/g,' ').trim(); }
 function famTag(g){ return g==='Male'?'<span class="fam-tag b">👦 ছেলে</span>':g==='Female'?'<span class="fam-tag g">👧 মেয়ে</span>':'<span class="fam-tag">🧑 অন্যান্য</span>'; }
 function drawFam(body){ const F=window.__fam; if(!F) return; const y=body.scrollTop; body.innerHTML='';
   F.recs.forEach((m,k)=>{ const me=String(m.r[4])===String(F.me.r[4]); const w=document.createElement('div'); w.className='fam-item';
@@ -822,13 +815,21 @@ async function familyRec(btn){ const rec=recAt(btn.dataset.i); if(!rec) return; 
   if(!famNorm(r[5])||!famNorm(r[6])){ body.appendChild(famLine('fp-msg','পিতা/মাতার নাম না থাকায় পরিবার খোঁজা যায়নি।')); return; }
   body.appendChild(famLine('fp-msg','খোঁজা হচ্ছে…'));
   try{
-    const q={name:'',father:r[5],mother:r[6],unionKey:a.union_key||'',upa:'',ward:a.ward||'',area:'',gender:'',dob:'',year:'',vno:''};
+    const unionKey=a.union_key||r[0]||'';
+    const ward=wardNorm(a.ward||wardOf(rec));
+    const q={name:'',father:r[5],mother:r[6],unionKey,upa:'',ward,area:'',gender:'',dob:'',year:'',vno:'',partial:false};
     const res=await searcher.search(q);
-    let list=((res&&res.results)||[]).filter(m=>famNorm(m.r[5])===famNorm(r[5])&&famNorm(m.r[6])===famNorm(r[6])); // পিতা ও মাতা হুবহু মিলতে হবে
-    const mine=wardOf(rec); list=list.filter(m=>{ const w=wardOf(m); return !(w&&mine)||w===mine; });                    // একই ওয়ার্ড
-    if(!list.some(m=>String(m.r[4])===String(r[4]))) list.push(rec);
-    list=list.map(m=>Object.assign({},m,{u:m.a?m.a.union_key:'', m:{father:100,mother:100}, fq:2, partial:false})); // কপি — মূল তালিকার ট্যাগ বদলাবে না
-    list.sort((x,y)=>(Number(x.r[9])||9999)-(Number(y.r[9])||9999));
+    let list=((res&&res.results)||[]).filter(m=>{
+      if(!m||!m.a) return false;
+      if(unionKey&&m.a.union_key!==unionKey) return false;
+      if(ward&&wardNorm(m.a.ward||wardOf(m))!==ward) return false;
+      return famNorm(m.r[5])===famNorm(r[5])&&famNorm(m.r[6])===famNorm(r[6]);
+    });
+    const seen=new Set([String(r[4]||rec.id)]);
+    list=list.filter(m=>{ const k=String(m.r[4]||m.id); if(seen.has(k)) return false; seen.add(k); return true; });
+    list.sort((x,y)=>x.id-y.id);
+    list=[rec,...list].slice(0,5);
+    list=list.map(m=>Object.assign({},m,{u:m.a?m.a.union_key:'',m:{father:100,mother:100},fq:2,partial:false}));
     body.innerHTML=''; window.__fam={recs:list,me:rec}; drawFam(body);
   }catch(err){ console.error(err); body.innerHTML=''; body.appendChild(famLine('fp-msg','❌ পরিবারের তথ্য আনা যায়নি।')); }
 }
@@ -1897,7 +1898,7 @@ header h1 em{color:#ffd76a!important}
     $('vssTitle').textContent='❓ Help';
     var S=[
       ['🔍','কীভাবে ভোটার খুঁজবেন','<ol><li>বিভাগ → জেলা → উপজেলা → ইউনিয়ন বেছে নিন।</li><li>নাম, পিতা/মাতার নাম, জন্ম তারিখ বা ভোটার নম্বর লিখুন (বাংলা বা Banglish দুটোই চলে)।</li><li><b>খুঁজুন</b> চাপলে ফলাফল কার্ড আকারে আসবে।</li></ol>'],
-      ['🔒','কার্ড লক ও আনলক','<ul><li>ডিফল্টে ভোটার নম্বর, জন্ম তারিখ ও ঠিকানা ঝাপসা (ব্লার) থাকে।</li><li><b>🔓 Unlock Card</b> চাপলে ওয়ালেট থেকে <b>৳৫</b> কাটে এবং ওই কার্ডের সব তথ্য খুলে যায়।</li><li>একবার আনলক করলে ওই কার্ড আবার কিনতে হয় না।</li><li>আনলক ছাড়া ID কপি, সব কপি, শেয়ার ও ডাউনলোড বন্ধ থাকে।</li></ul>'],
+      ['🔒','কার্ড লক ও আনলক','<ul><li>ডিফল্টে ভোটার নম্বর, জন্ম তারিখ ও ঠিকানা ঝাপসা (ব্লার) থাকে।</li><li><b>🔓 Unlock Card</b> চাপলে ওই কার্ডের সব তথ্য বিনামূল্যে খুলে যায়।</li><li>একবার আনলক করলে আর কোনো টাকা লাগে না।</li><li>আনলক ছাড়া ID কপি, সব কপি, শেয়ার ও ডাউনলোড বন্ধ থাকে।</li></ul>'],
       ['💳','টাকা যোগ করার ধাপ','<ol><li>মেনু → <b>Upgrade</b> খুলুন।</li><li>বিকাশ বা নগদ বাটনে চাপলে নম্বর কপি হয় — ওই নম্বরে Send Money করুন।</li><li>TrxID লিখে <b>পেমেন্ট রিকোয়েস্ট পাঠান</b> চাপুন — মেসেজ WhatsApp-এ এডমিনের কাছে যাবে।</li><li>এডমিন যাচাই করে একটি <b>রিচার্জ কোড</b> দেবে।</li><li><b>রিচার্জ কোড</b> ট্যাবে কোড বসিয়ে টাকা যোগ করুন।</li></ol>'],
       ['👨‍👩‍👧','পরিবার দেখা','<ul><li>কার্ডের <b>পরিবার</b> বাটনে একই পিতা-মাতার সবাইকে দেখা যায়।</li><li>এখানেও ID ও জন্ম তারিখ ব্লার থাকে; প্রতিজনের পাশের <b>Unlock</b> চেপে আলাদাভাবে খুলতে পারবেন।</li></ul>'],
       ['🎫','Voter Slip','<ul><li>আনলক করা কার্ডে <b>🎫 Voter Slip</b> বাটন আসে।</li><li>ছবি, প্রার্থীর নাম, মার্কা ও ভোটকেন্দ্র বসিয়ে HD ছবি, A4 PDF বা ZIP নামাতে পারবেন।</li><li>All Cards ও ZIP-এ শুধু আনলক করা কার্ড থাকে।</li></ul>'],
