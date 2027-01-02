@@ -426,6 +426,33 @@ input::placeholder{opacity:1;color:#7d968b}
 .fi-g{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;padding:2px 10px 10px}
 .fi small{display:block;font-size:10.5px;color:#64748b}.fi b{font-size:12px;font-weight:600;word-break:break-word}
 </style>
+<style id="telegram-join-popup-css">
+#telegramJoinPopup.telegram-join-overlay{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,46,38,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;visibility:hidden;transition:opacity .28s ease,visibility .28s ease}
+#telegramJoinPopup.telegram-join-overlay.is-open{opacity:1;visibility:visible}
+#telegramJoinPopup .telegram-join-card{position:relative;width:min(430px,calc(100vw - 32px));border:1px solid rgba(255,255,255,.58);border-radius:24px;padding:26px 24px 22px;background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(238,249,244,.92));box-shadow:0 24px 70px rgba(3,36,29,.38),inset 0 1px 0 rgba(255,255,255,.9);color:#17352b;text-align:center;transform:translateY(22px) scale(.96);transition:transform .32s cubic-bezier(.2,.9,.3,1.2)}
+#telegramJoinPopup.telegram-join-overlay.is-open .telegram-join-card{transform:none}
+#telegramJoinPopup .telegram-join-card::before{content:"";position:absolute;left:18px;right:18px;top:0;height:4px;border-radius:0 0 999px 999px;background:linear-gradient(90deg,#0ea5e9,#0e7a5f,#d4a62a)}
+#telegramJoinPopup .telegram-join-close{position:absolute;right:12px;top:12px;width:38px;height:38px;border:1px solid #dcebe4;border-radius:12px;background:rgba(255,255,255,.86);color:#527064;font-size:20px;line-height:1;cursor:pointer;box-shadow:0 5px 14px rgba(11,85,99,.10)}
+#telegramJoinPopup .telegram-join-close:active{transform:scale(.94)}
+#telegramJoinPopup .telegram-join-icon{width:76px;height:76px;margin:2px auto 14px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(135deg,#29a9e0,#1677b9);box-shadow:0 12px 28px rgba(41,169,224,.32);color:#fff;font-size:38px;line-height:1;transform:rotate(-3deg)}
+#telegramJoinPopup .telegram-join-kicker{display:inline-flex;align-items:center;gap:6px;margin-bottom:7px;padding:5px 10px;border:1px solid #cfe7dc;border-radius:999px;background:#eef7f2;color:#08705a;font-size:12.5px;font-weight:700}
+#telegramJoinPopup h2{margin:0;font-size:23px;line-height:1.35;color:#0b5563;font-weight:800}
+#telegramJoinPopup p{margin:8px auto 18px;max-width:340px;color:#527064;font-size:14.5px;line-height:1.75}
+#telegramJoinPopup .telegram-join-actions{display:flex;flex-direction:column;gap:9px}
+#telegramJoinPopup .telegram-join-main,#telegramJoinPopup .telegram-join-later{width:100%;border:0;border-radius:13px;font-family:inherit;font-weight:800;cursor:pointer}
+#telegramJoinPopup .telegram-join-main{padding:14px 16px;color:#fff;text-decoration:none;background:linear-gradient(135deg,#29a9e0,#1677b9);box-shadow:0 7px 0 #115d91,0 14px 24px rgba(41,169,224,.28);font-size:16px}
+#telegramJoinPopup .telegram-join-main:active{transform:translateY(3px);box-shadow:0 4px 0 #115d91,0 8px 16px rgba(41,169,224,.24)}
+#telegramJoinPopup .telegram-join-later{padding:11px 14px;background:#edf5f1;color:#45655a;border:1.5px solid #d7e9e0;font-size:14px}
+#telegramJoinPopup .telegram-join-later:active{transform:scale(.98)}
+@media(max-width:560px){
+ #telegramJoinPopup.telegram-join-overlay{align-items:flex-end;padding:10px}
+ #telegramJoinPopup .telegram-join-card{width:100%;max-width:none;border-radius:22px;padding:22px 18px 16px}
+ #telegramJoinPopup .telegram-join-icon{width:68px;height:68px;font-size:34px;margin-bottom:10px}
+ #telegramJoinPopup h2{font-size:20px}
+ #telegramJoinPopup p{font-size:13.5px;margin-bottom:14px}
+}
+@media(prefers-reduced-motion:reduce){#telegramJoinPopup.telegram-join-overlay,#telegramJoinPopup .telegram-join-card{transition:none}}
+</style>
 </head>
 <body>
 <header>
@@ -1941,5 +1968,47 @@ header h1 em{color:#ffd76a!important}
 </script>
 <!-- ===== /VS মেনু ===== -->
 
+<div id="telegramJoinPopup" class="telegram-join-overlay" role="dialog" aria-modal="true" aria-labelledby="telegramJoinTitle" aria-hidden="true">
+  <div class="telegram-join-card">
+    <button id="telegramJoinClose" class="telegram-join-close" type="button" aria-label="পপআপ বন্ধ করুন">×</button>
+    <div class="telegram-join-icon" aria-hidden="true">➤</div>
+    <span class="telegram-join-kicker">জনপ্রিয় Telegram চ্যানেল</span>
+    <h2 id="telegramJoinTitle">চ্যানেলে যুক্ত হয়ে থাকুন</h2>
+    <p>আপডেট, জরুরি নোটিশ ও সহায়তার জন্য আমাদের অফিসিয়াল Telegram চ্যানেলটি যোগ করুন।</p>
+    <div class="telegram-join-actions">
+      <a class="telegram-join-main" href="https://t.me/shadow_joker_cyberteamhelp" target="_blank" rel="noopener noreferrer">Telegram চ্যানেলে যোগ দিন</a>
+      <button id="telegramJoinLater" class="telegram-join-later" type="button">এখনই না</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var overlay=document.getElementById('telegramJoinPopup');
+  var closeBtn=document.getElementById('telegramJoinClose');
+  var laterBtn=document.getElementById('telegramJoinLater');
+  if(!overlay||!closeBtn||!laterBtn) return;
+  var previousFocus=null;
+  function openPopup(){
+    previousFocus=document.activeElement;
+    overlay.classList.add('is-open');
+    overlay.setAttribute('aria-hidden','false');
+    document.body.style.overflow='hidden';
+    setTimeout(function(){ closeBtn.focus(); },50);
+  }
+  function closePopup(){
+    overlay.classList.remove('is-open');
+    overlay.setAttribute('aria-hidden','true');
+    document.body.style.overflow='';
+    if(previousFocus&&typeof previousFocus.focus==='function') previousFocus.focus();
+  }
+  closeBtn.addEventListener('click',closePopup);
+  laterBtn.addEventListener('click',closePopup);
+  overlay.addEventListener('click',function(event){ if(event.target===overlay) closePopup(); });
+  document.addEventListener('keydown',function(event){
+    if(event.key==='Escape'&&overlay.classList.contains('is-open')) closePopup();
+  });
+  setTimeout(openPopup,550);
+})();
+</script>
 </body>
 </html>
